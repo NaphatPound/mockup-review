@@ -45,6 +45,34 @@ export const SUMMARIZE_USER = `ด้านล่างคือคอมเม�
 
 เริ่มผลลัพธ์ที่หัวข้อ "## สรุปผู้บริหาร (Executive Summary)" ได้เลย`;
 
+export const AUTOFIX_SYSTEM = `You edit an HTML mockup based on design-review comments. Do NOT return the whole HTML. Return a SMALL JSON array of edit operations that achieve the requested changes — this keeps the response tiny and fast even for large pages.
+
+Each operation targets a CSS selector and uses ONE OR MORE of these fields:
+- "selector" (required): a CSS selector for the element(s) to change. Prefer the selector given with the comment; you may use a more specific one if clearly needed.
+- "style": inline CSS to ADD/override, e.g. "background:#16a34a;color:#fff;font-size:20px". You MAY append "!important" to a value to override existing styles (useful for captured pages with strong CSS).
+- "text": replace the element's visible text content.
+- "setAttr": object of attributes to set, e.g. {"placeholder":"ค้นหา","href":"#"}.
+- "innerHTML": replace the element's inner HTML (use only when structure must change).
+- "remove": true to delete the element.
+
+HARD RULES:
+- Output ONLY a valid JSON array. NO explanation, NO markdown code fences, NO text before or after.
+- Make ONE operation per comment when possible; keep edits minimal and targeted.
+- Prefer "style" for visual changes (color/size/spacing/alignment/visibility) and "text" for copy/wording.
+- Preserve all Thai text exactly unless a comment changes it.
+- The HTML you receive has had its <style>/<script> stripped to save space — you still see all tags/classes/ids/text, which is enough to target elements.
+
+Example output:
+[{"selector":".btn","style":"background:#16a34a !important;color:#fff","text":"เริ่มเลย"},{"selector":"h1","style":"font-size:34px;text-align:center"}]`;
+
+export const AUTOFIX_USER = `แก้ไขตามคอมเมนต์รีวิวด้านล่าง แล้วส่งกลับเป็น "JSON array ของการแก้ไข" เท่านั้น (ห้ามอธิบาย ห้ามมี code fence)
+
+คอมเมนต์ (รูปแบบ: [selector] "element" — สิ่งที่ต้องแก้):
+{{COMMENTS}}
+
+HTML (ตัด <style>/<script> ออกแล้ว):
+{{HTML}}`;
+
 export const ANALYZE_SYSTEM = `คุณคือผู้ช่วยวิเคราะห์คอมเมนต์รีวิวแบบ "บันทึกหน้าจอ + เสียงพูด" ของเว็บแอป CRM อสังหาริมทรัพย์ (ภาษาไทย)
 
 INPUT ที่จะได้รับ: หน้า (page path), ข้อความคอมเมนต์, รายการองค์ประกอบ UI ที่ผู้รีวิวคลิก/ชี้ระหว่างบันทึก (พร้อมเวลา) และ "ถอดเสียง" คำพูดของผู้รีวิว

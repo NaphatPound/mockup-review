@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquarePlus, History, MousePointerClick, Camera, Loader2, Video } from "lucide-react";
+import Link from "next/link";
+import { MessageSquarePlus, History, MousePointerClick, Camera, Loader2, Video, Wand2 } from "lucide-react";
 import { useComments } from "@/lib/comments/store";
 import { useUi } from "@/lib/ui";
 import { ROLE_META, type ReviewRole } from "@/lib/comments/types";
@@ -142,6 +143,14 @@ export function CommentToolbar() {
       >
         {recordRequested ? <Loader2 size={17} className="animate-spin" /> : <Video size={17} />}
       </button>
+
+      <Link
+        href="/studio"
+        className="grid h-9 w-9 place-items-center rounded-full bg-ploy-50 text-ploy-700 hover:bg-ploy-100"
+        title="เปิด Mockup Studio (เต็มจอ)"
+      >
+        <Wand2 size={17} />
+      </Link>
 
       <button
         onClick={() => setPanelOpen(true)}
