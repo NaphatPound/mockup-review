@@ -26,11 +26,13 @@ import {
   Layers,
   CheckSquare,
   Square,
+  Package,
 } from "lucide-react";
 import { useStudio, useStudioReady } from "@/lib/studio/store";
 import { buildSrcDoc, SAMPLE_HTML } from "@/lib/studio/inject";
 import { captureRouteToHtml, PLOY_ROUTE_GROUPS, ployRouteLabel } from "@/lib/studio/capture";
 import { applyEdits } from "@/lib/studio/edits";
+import { buildBrief, versionFileName, downloadBlob } from "@/lib/studio/export";
 import { useUi } from "@/lib/ui";
 import { Modal } from "@/components/Modal";
 import {
@@ -86,6 +88,7 @@ export default function StudioPage() {
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [newVersionName, setNewVersionName] = useState("");
   const [instruction, setInstruction] = useState("");
+  const [exporting, setExporting] = useState(false);
   // ids of OPEN comments excluded from the next AI round (selected = not here)
   const [deselected, setDeselected] = useState<Set<string>>(new Set());
   const [vw, setVw] = useState<number | null>(null); // preview width (px); null = responsive
@@ -273,12 +276,13 @@ export default function StudioPage() {
     ]);
   };
 
-  // run AI on the single element being commented (from the composer popup)
+  // save the comment AND run AI on that single element (from the composer popup)
   const runFixForPick = () => {
     if (!pendingPick) return;
     if (!cText.trim()) return toast("พิมพ์คอมเมนต์ก่อน", "error");
     const pick = pendingPick;
     const text = cText.trim();
+    addComment({ selector: pick.selector, label: pick.label, text, category: cCat, priority: cPri });
     setPendingPick(null);
     runAutofix([{ selector: pick.selector, label: pick.label, text }]);
   };
@@ -288,6 +292,24 @@ export default function StudioPage() {
     setHtml(proposed, true); // snapshot current → undo
     setProposed(null);
     toast("ใช้การแก้ไขจาก AI แล้ว — ตรวจสอบแล้วปิดงานคอมเมนต์ที่แก้เสร็จ", "success");
+  };
+
+  const exportAll = async () => {
+    setExporting(true);
+    try {
+      const JSZip = (await import("jszip")).default;
+      const zip = new JSZip();
+      zip.file("current.html", shown);
+      versions.forEach((v, i) => zip.file(versionFileName(v.name, i), v.html)); // versions/NN-name.html
+      zip.file("REVIEW.md", buildBrief(comments, versions));
+      const blob = await zip.generateAsync({ type: "blob" });
+      downloadBlob(`mockup-export-${new Date().toISOString().slice(0, 10)}.zip`, blob);
+      toast(`ส่งออก ${versions.length} เวอร์ชัน + REVIEW.md (.zip) แล้ว`, "success");
+    } catch (e) {
+      toast(`ส่งออกไม่สำเร็จ: ${(e as Error).message}`, "error");
+    } finally {
+      setExporting(false);
+    }
   };
 
   const download = () => {
@@ -391,6 +413,15 @@ export default function StudioPage() {
           </button>
           <button className="btn-ghost" onClick={download}>
             <FileDown size={15} /> ดาวน์โหลด .html
+          </button>
+          <button
+            className="btn-ghost"
+            disabled={exporting}
+            onClick={exportAll}
+            title="ส่งออก HTML ทุกเวอร์ชัน + REVIEW.md (สำหรับ AI) เป็น .zip"
+          >
+            {exporting ? <Loader2 size={15} className="animate-spin" /> : <Package size={15} />}
+            ส่งออกทั้งหมด
           </button>
         </div>
       </div>
@@ -621,9 +652,14 @@ export default function StudioPage() {
           <button className="btn-ghost" onClick={submitComment}>
             บันทึก
           </button>
-          <button className="btn-primary" disabled={busy} onClick={runFixForPick}>
+          <button
+            className="btn-primary"
+            disabled={busy}
+            onClick={runFixForPick}
+            title="บันทึกคอมเมนต์ + ให้ AI แก้องค์ประกอบนี้ทันที"
+          >
             {busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-            ปรับด้วย AI
+            บันทึก + ปรับด้วย AI
           </button>
         </div>
       </Modal>
@@ -687,6 +723,16 @@ export default function StudioPage() {
               <Save size={15} /> บันทึกเวอร์ชันปัจจุบัน
             </button>
           </div>
+
+          <button
+            className="btn-ghost w-full"
+            disabled={exporting}
+            onClick={exportAll}
+            title="รวม current + ทุกเวอร์ชัน + REVIEW.md เป็นไฟล์ zip เดียว"
+          >
+            {exporting ? <Loader2 size={15} className="animate-spin" /> : <Package size={15} />}
+            ส่งออก HTML ทุกเวอร์ชัน + REVIEW.md (.zip)
+          </button>
 
           <div className="max-h-[52vh] space-y-1.5 overflow-y-auto">
             {versions.length === 0 && (
